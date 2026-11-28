@@ -1242,31 +1242,31 @@ def piplus_dribble_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     #     "end_value": KICK_DIR_SIGMA_END,
     #   },
     # ),
-    "command_spawning_ball_conditions": CurriculumTermCfg(
-      func=pi_mdp.commands_spawning_conditions,
-      params={
-        "command_name": "command",
-        "sub_command_name": "kick",
-        "placement_cone_degrees": [
-          {
-            "step": 0 * 24,
-            "placement_cone_deg": 60.0,
-          },
-          {
-            "step": 400 * 24,
-            "placement_cone_deg": 90.0,
-          },
-          {
-            "step": 800 * 24,
-            "placement_cone_deg": 120.0,
-          },
-          {
-            "step": 1000 * 24,
-            "placement_cone_deg": 180.0,
-          },
-        ],
-      },
-    ),
+    # "command_spawning_ball_conditions": CurriculumTermCfg(
+    #   func=pi_mdp.commands_spawning_conditions,
+    #   params={
+    #     "command_name": "command",
+    #     "sub_command_name": "kick",
+    #     "placement_cone_degrees": [
+    #       {
+    #         "step": 0 * 24,
+    #         "placement_cone_deg": 60.0,
+    #       },
+    #       {
+    #         "step": 400 * 24,
+    #         "placement_cone_deg": 90.0,
+    #       },
+    #       {
+    #         "step": 800 * 24,
+    #         "placement_cone_deg": 120.0,
+    #       },
+    #       {
+    #         "step": 1000 * 24,
+    #         "placement_cone_deg": 180.0,
+    #       },
+    #     ],
+    #   },
+    # ),
   }
 
   ##
