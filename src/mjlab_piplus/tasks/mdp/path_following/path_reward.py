@@ -246,14 +246,36 @@ def goal_reached_linear(
   reward = torch.exp(-(dist**2) / pos_std**2)
   # Log only over the envs this command is actually driving.
   n = active.sum().clamp(min=1)
+  epi = n
+  if (n >= 200.0):
+    epi = 200.0
+
+
+
+
+  steps = 200
+
+  neu_time_to_i = time_sum_last200(env, steps, neu_time_to_i)
+
   log = env.extras["log"]
   log[f"Metrics/{metric_prefix}_reached_linear"] = ((reward * active).sum() / n).item()
+  log[f"Metrics/{metric_prefix}_reach_time"] = ((env.episode_length_buf * env.step_dt).mean() / epi).item() 
   log[f"Metrics/{metric_prefix}_success_rate_linear"] = (
     ((dist < success_threshold).float() * active).sum() / n
   ).item()
   log[f"Metrics/mean_dist_to_{metric_prefix}"] = ((dist * active).sum() / n).item()
   return reward
 
+
+def time_sum_last200(env: ManagerBasedRlEnv, steps: int = 200):
+  if (env.common_step_counter % steps == 0):
+    time_temp_plus_i_minus_1 = last_time_200
+    last_time_temp_plus_i = time_temp_plus_i_minus_1
+    last_time_200 = (env.episode_length_buf * env.step_dt).sum()
+  else:
+    last_time_temp_plus_i = time_temp_plus_i_minus_1 + (neu_time_to_i / steps)
+    time_temp_plus_i_minus_1 = last_time_temp_plus_i
+  return (env.episode_length_buf * env.step_dt).sum() - last_time_temp_plus_i 
 
 def goal_reached_angular(
   env: ManagerBasedRlEnv,

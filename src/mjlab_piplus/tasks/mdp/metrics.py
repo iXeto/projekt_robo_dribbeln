@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
 
 _DEFAULT_ASSET_CFG = SceneEntityCfg("robot")
+_Ball_ASSET_CFG = SceneEntityCfg("ball")
 
 
 class feet_swing_peak_height:
@@ -148,6 +149,14 @@ def base_ang_vel_xy_l2(
   """L2 magnitude of base roll/pitch rates — catches torso wobble."""
   asset: Entity = env.scene[asset_cfg.name]
   return torch.sum(torch.square(asset.data.root_link_ang_vel_b[:, :2]), dim=1)
+
+# def goal_reach_time(
+#   env: ManagerBasedRlEnv,
+#   asset_cfg: SceneEntityCfg = _Ball_ASSET_CFG,
+# ) -> torch.Tensor:
+#   """Time taken to reach the goal."""
+#   asset: Entity = env.scene[asset_cfg.name]
+#   return torch.sum(torch.square(asset.data.root_link_ang_vel_b[:, :2]), dim=1)
 
 
 def joint_pos_deviation(

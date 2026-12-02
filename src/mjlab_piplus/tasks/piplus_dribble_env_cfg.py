@@ -1180,6 +1180,14 @@ def piplus_dribble_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
         "asset_cfg": foot_asset_cfg,
       },
     ),
+
+    # "goal_reach_time": MetricsTermCfg(
+    #   func=pi_mdp.goal_reach_time,
+    #   params={
+    #     "sensor_name": "feet_ground_contact",
+    #     "asset_cfg": foot_asset_cfg,
+    #   },
+    # ),
   }
 
   ##
