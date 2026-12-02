@@ -7,15 +7,12 @@ from mjlab.rl import (
   RslRlPpoAlgorithmCfg,
 )
 
-from mjlab_piplus.tasks.mdp import PiPlusMultiSymmetry
-from mjlab_piplus.tasks.piplus_multi_env_cfg import (
-  NUM_FOOTSTEP_OBSERVATIONS,
-  NUM_PATH_OBSERVATIONS,
-)
+from mjlab_piplus.tasks.mdp import PiPlusDribbleSymmetry
+from mjlab_piplus.tasks.piplus_dribble_env_cfg import NUM_PATH_OBSERVATIONS
 
 
 @dataclass
-class PiPlusMultiPpoAlgorithmCfg(RslRlPpoAlgorithmCfg):
+class PiPlusDribblePpoAlgorithmCfg(RslRlPpoAlgorithmCfg):
   # Left-right symmetry for the multi task. Unlike velocity/path this env
   # actuates the arms (20 DoF) and its command is the MultiCommand composite
   # [one_hot(6) | velocity(3) | path(2N+2) | footstep(8M) | goal_pose(4) |
@@ -24,12 +21,11 @@ class PiPlusMultiPpoAlgorithmCfg(RslRlPpoAlgorithmCfg):
   # cannot drift apart.
   symmetry_cfg: dict[str, Any] | None = field(
     default_factory=lambda: {
-      "data_augmentation_func": PiPlusMultiSymmetry(
+      "data_augmentation_func": PiPlusDribbleSymmetry(
         num_path_observations=NUM_PATH_OBSERVATIONS,
-        num_footstep_observations=NUM_FOOTSTEP_OBSERVATIONS,
       ),
-      "use_data_augmentation": False, #NEU
-      "use_mirror_loss": False, #NEU
+      "use_data_augmentation": True,
+      "use_mirror_loss": True,
       "mirror_loss_coeff": 0.1,
     }
   )
@@ -52,7 +48,7 @@ def get_piplus_dribble_rl_cfg() -> RslRlOnPolicyRunnerCfg:
       activation="elu",
       obs_normalization=True,
     ),
-    algorithm=RslRlPpoAlgorithmCfg(
+    algorithm=PiPlusDribblePpoAlgorithmCfg(
       value_loss_coef=1.0,
       use_clipped_value_loss=True,
       clip_param=0.2,
