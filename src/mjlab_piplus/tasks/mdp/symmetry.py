@@ -53,6 +53,7 @@ __all__ = [
   "Mirror",
   "PiPlusGoalPoseSymmetry",
   "PiPlusMultiSymmetry",
+  "PiPlusDribbleSymmetry",
   "PiPlusPathSymmetry",
   "PiPlusSymmetry",
   "footstep_command_block",
@@ -447,6 +448,21 @@ class PiPlusMultiSymmetry(PiPlusSymmetry):
           goal_pose_command_block(),
           kick_command_block(),
           ball_state_block(),
+        ]
+      ),
+      joint_order=JOINT_ORDER_20,
+    )
+
+class PiPlusDribbleSymmetry(PiPlusSymmetry):
+  def __init__(self, num_path_observations: int = 8) -> None:
+    super().__init__(
+      obs_mirror=Mirror(
+        [
+          *prefix_blocks(JOINT_ORDER_20),
+          one_hot_block(1),
+          kick_command_block(),
+          ball_state_block(),
+          path_command_block(num_path_observations),
         ]
       ),
       joint_order=JOINT_ORDER_20,
