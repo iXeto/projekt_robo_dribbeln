@@ -223,36 +223,84 @@ def _goal_dist(env: ManagerBasedRlEnv, command, foot_asset_cfg: SceneEntityCfg):
   return torch.norm(command.goal_pos_w - root_position, dim=-1)  # (num_envs,)
 
 
-def goal_reached_linear(
-  env: ManagerBasedRlEnv,
-  command_name: str,
-  sub_command_name: str | None = None,
-  asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
-  foot_asset_cfg: SceneEntityCfg = _DEFAULT_FOOT_CFG,
-  pos_std: float = 0.25,
-  success_threshold: float = 0.1,
-  metric_prefix: str = "goal",
-) -> torch.Tensor:
-  """Dense reward for reaching the goal position: ``exp(-dist^2 / pos_std^2)``.
+class goal_reached_linear: #NEUEMETRIK
 
-  Works against any command exposing ``goal_pos_w`` -- the path command (its
-  final waypoint) or the goal-pose command. Split out from the orientation term
-  so each can be weighted independently. ``success_threshold`` only drives the
-  logged success-rate metric; ``metric_prefix`` keeps the log keys distinct when
-  both commands use this term."""
-  del asset_cfg  # Position comes from the base footprint (feet), not the root.
-  command, active = resolve_goal_term(env, command_name, sub_command_name)
-  dist = _goal_dist(env, command, foot_asset_cfg)
-  reward = torch.exp(-(dist**2) / pos_std**2)
-  # Log only over the envs this command is actually driving.
-  n = active.sum().clamp(min=1)
-  log = env.extras["log"]
-  log[f"Metrics/{metric_prefix}_reached_linear"] = ((reward * active).sum() / n).item()
-  log[f"Metrics/{metric_prefix}_success_rate_linear"] = (
-    ((dist < success_threshold).float() * active).sum() / n
-  ).item()
-  log[f"Metrics/mean_dist_to_{metric_prefix}"] = ((dist * active).sum() / n).item()
-  return reward
+  def __init__(self, cfg: RewardTermCfg, env: ManagerBasedRlEnv):
+    del cfg
+
+    self.elapsed_time = torch.zeros(env.num_envs, device=env.device)
+    self.has_reached = torch.zeros(env.num_envs, dtype=torch.bool, device=env.device)
+
+    self.last_command_counter = torch.zeros(
+      env.num_envs, dtype=torch.long, device=env.device
+    )
+    self._was_reset = torch.zeros(env.num_envs, dtype=torch.bool, device=env.device)
+
+    self._buf_size = 200
+    self._reach_times = torch.zeros(self._buf_size, device=env.device)
+    self._buf_ptr = 0
+    self._buf_count = 0
+
+  def reset(self, env_ids: torch.Tensor | slice | None = None) -> None:
+    
+    if env_ids is None or isinstance(env_ids, slice):
+      self._was_reset[:] = True
+    else:
+      self._was_reset[env_ids] = True
+
+  def __call__( 
+    self,
+    env: ManagerBasedRlEnv,
+    command_name: str,
+    sub_command_name: str | None = None,
+    asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
+    foot_asset_cfg: SceneEntityCfg = _DEFAULT_FOOT_CFG,
+    pos_std: float = 0.25,
+    success_threshold: float = 0.1,
+    metric_prefix: str = "goal",
+  ) -> torch.Tensor:
+
+    
+    del asset_cfg  # Position comes from the base footprint (feet), not the root.
+    command, active = resolve_goal_term(env, command_name, sub_command_name)
+    dist = _goal_dist(env, command, foot_asset_cfg)
+    reward = torch.exp(-(dist**2) / pos_std**2)
+    # Log only over the envs this command is actually driving.
+    n = active.sum().clamp(min=1)
+    log = env.extras["log"]
+    log[f"Metrics/{metric_prefix}_reached_linear"] = ((reward * active).sum() / n).item()
+    log[f"Metrics/{metric_prefix}_success_rate_linear"] = (
+      ((dist < success_threshold).float() * active).sum() / n
+    ).item()
+    log[f"Metrics/mean_dist_to_{metric_prefix}"] = ((dist * active).sum() / n).item()
+
+    is_new_command = ( #NEUEMETRIK
+      command.command_counter != self.last_command_counter
+    ) | self._was_reset
+    self.elapsed_time[is_new_command] = 0.0
+    self.has_reached[is_new_command] = False
+    self.last_command_counter = command.command_counter.clone()
+    self._was_reset[:] = False
+
+    self.elapsed_time += env.step_dt
+
+    just_reached = (dist < success_threshold) & (~self.has_reached) & (active > 0.5)
+    self.has_reached |= just_reached
+
+    new_times = self.elapsed_time[just_reached]
+    n_new = new_times.numel()
+    if n_new > 0:
+      idx = (torch.arange(n_new, device=env.device) + self._buf_ptr) % self._buf_size
+      self._reach_times[idx] = new_times
+      self._buf_ptr = (self._buf_ptr + n_new) % self._buf_size
+      self._buf_count = min(self._buf_count + n_new, self._buf_size)
+
+    if self._buf_count > 0:
+      log[f"Metrics/{metric_prefix}_reach_time"] = (
+        self._reach_times[: self._buf_count].mean().item()
+      )
+
+    return reward
 
 
 def goal_reached_angular(
