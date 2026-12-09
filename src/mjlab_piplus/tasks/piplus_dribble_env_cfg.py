@@ -373,7 +373,7 @@ def piplus_dribble_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
           debug_vis=True,
           # Long enough for several ball lives: the ball comes back after every
           # kick, so this only bounds how long the kick task is handed out for.
-          resampling_time_range=(15.0, 25.0), #NEU
+          resampling_time_range=(8.0, 16.0), #NEU
           #resampling_time_range=(100.0, 100.0),
           # Placed within a 60 degree fan either side of where the robot is
           # facing, at most 1.2 m away whatever the bearing.
@@ -404,7 +404,7 @@ def piplus_dribble_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     "path": PathCommandCfg( #NEU -> von Multi außerhalb von command, damit es gleichzeitig ist
       entity_name="robot",
       debug_vis=True,
-      resampling_time_range=(15.0, 25.0),
+      resampling_time_range=(10.0, 20.0),
       num_observations=NUM_PATH_OBSERVATIONS,
       # A path can be handed to a robot that is already mid-episode and away from
       # its spawn, so anchor each new path at the robot's current position.
