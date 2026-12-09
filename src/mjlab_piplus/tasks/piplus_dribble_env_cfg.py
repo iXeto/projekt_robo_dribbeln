@@ -1268,13 +1268,13 @@ def piplus_dribble_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     #   },
     # ),
 
-    "ball_proximity_weight": CurriculumTermCfg( #NEU
-      func=pi_mdp.reward_weight,
-      params={
-        "reward_name": "dribble_ball_proximity",
-        "weight_stages": [{"step": 2000 * 24, "weight": 0.0}],
-      },
-    )
+    # "ball_proximity_weight": CurriculumTermCfg( #NEU
+    #   func=pi_mdp.reward_weight,
+    #   params={
+    #     "reward_name": "dribble_ball_proximity",
+    #     "weight_stages": [{"step": 2000 * 24, "weight": 0.0}],
+    #   },
+    # )
   }
 
   ##
