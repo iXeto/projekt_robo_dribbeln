@@ -922,13 +922,20 @@ def piplus_dribble_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     ),
     "kick_face_ball": RewardTermCfg( #geklaut aus kick
       func=pi_mdp.kick_face_ball,
-      weight=0.0, #war 0.25
+      weight=0.25,
       params={"command_name": "command", "sub_command_name": "kick"},
     ),
     "dribble_idle": RewardTermCfg(
       func=pi_mdp.dribble_idle,
       weight=-2.5,
       params={"command_name": "command", "sub_command_name": "kick","path_command_name": "path","goal_radius": 0.5,},
+    ),
+
+    "dribble_behind_ball": RewardTermCfg(
+      func=pi_mdp.dribble_behind_ball,
+      weight=0.75,
+      params={"command_name": "command", "sub_command_name": "kick",
+              "path_command_name": "path", "goal_radius": 0.5},
     ),
     # "kick_idle": RewardTermCfg( #geklaut aus kick
     #   func=pi_mdp.kick_idle,

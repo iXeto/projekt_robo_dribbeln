@@ -10,7 +10,7 @@ from mjlab_piplus.tasks.mdp.multi_command import resolve_command_term
 if TYPE_CHECKING:
   from mjlab.envs.manager_based_rl_env import ManagerBasedRlEnv
 
-__all__ = ["ball_lost", "dribble_ball_proximity", "dribble_ball_velocity", "dribble_robot_velocity", "dribble_idle"]
+__all__ = ["ball_lost", "dribble_ball_proximity", "dribble_ball_velocity", "dribble_robot_velocity", "dribble_idle", "dribble_behind_ball"]
 
 def _kick(
   env: ManagerBasedRlEnv, command_name: str, sub_command_name: str | None
@@ -114,4 +114,28 @@ def dribble_idle( #aus kick_idle
     idle = idle & (ball_goal_dist > goal_radius)
 
   return idle.float()
+
+
+def dribble_behind_ball(
+  env: ManagerBasedRlEnv,
+  command_name: str,
+  sub_command_name: str | None = None,
+  path_command_name: str = "path",
+  goal_radius: float = 0.5,
+) -> torch.Tensor:
+  """(1 + cos) / 2 between robot->ball and ball->goal: 1 = robot behind the ball."""
+  term = _kick(env, command_name, sub_command_name)
+  path = env.command_manager.get_term(path_command_name)
+  robot_xy = term.robot.data.root_link_pos_w[:, :2]
+  ball_xy = term.ball.data.root_link_pos_w[:, :2]
+
+  a = ball_xy - robot_xy           # Pfeil A: Roboter -> Ball
+  b = path.goal_pos_w - ball_xy    # Pfeil B: Ball -> Ziel
+  cos = torch.sum(a * b, dim=1) / (
+    torch.norm(a, dim=1) * torch.norm(b, dim=1) + 1e-6
+  )
+  reward = (1.0 + cos) / 2.0
+
+  # Ball schon am Ziel: Richtung egal, wie bei dribble_idle
+  return reward * (torch.norm(b, dim=1) > goal_radius).float()
   
